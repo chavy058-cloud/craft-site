@@ -188,7 +188,7 @@ form.addEventListener('submit', e => {
   if (need.length) { need.forEach(([id]) => $('#' + id).closest('.f').classList.add('err')); fStatus.className = 'f-status bad'; fStatus.textContent = 'חסר: ' + need.map(n => n[1]).join(' ו') + '.'; $('#' + need[0][0]).focus(); return; }
   const btn = $('.f-send', form); btn.disabled = true; fStatus.className = 'f-status'; fStatus.textContent = 'שולחת…';
   fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(form)).toString() })
-    .then(r => { if (!r.ok) throw 0; form.reset(); fStatus.className = 'f-status ok'; fStatus.textContent = 'תודה! הפרטים התקבלו, ואחזור אלייך בהקדם.'; })
+    .then(r => { if (!r.ok) throw 0; form.reset(); try { window.gtag && gtag('event', 'generate_lead', { form: 'contact' }); } catch (e) {} fStatus.className = 'f-status ok'; fStatus.textContent = 'תודה! הפרטים התקבלו, ואחזור אלייך בהקדם.'; })
     .catch(() => { fStatus.className = 'f-status bad'; fStatus.textContent = /netlify\.app$/.test(location.hostname) ? 'השליחה לא הצליחה. אפשר לנסות שוב או להתקשר.' : 'כאן זו תצוגה מקדימה. הטופס שולח רק באתר החי ב‑Netlify.'; })
     .finally(() => { btn.disabled = false; });
 });

@@ -11,6 +11,8 @@ open('index.html','w',encoding='utf-8').write(f'''<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0d0f">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-HN9JSLZ6BB"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','G-HN9JSLZ6BB');</script>
 {head}
 </head>
 <body>
