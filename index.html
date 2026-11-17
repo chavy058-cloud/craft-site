@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0f">
+<title>CRAFT – סטודיו למיתוג, עיצוב ויצירת אומנות חזותית</title>
+<meta name="description" content="CRAFT – סטודיו למיתוג, עיצוב ויצירת אומנות חזותית: פרסום, מיתוג, עימוד, יצירה בתנועה, יצירת תמונות ב-AI ודפוס ונייר.">
+<link rel="preload" href="fonts/booster-400.woff" as="font" type="font/woff" crossorigin><link rel="preload" href="fonts/booster-900.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#work">דילוג לעבודות</a>
+
+<header class="top" id="topbar">
+  <a class="top-logo" href="#top" aria-label="CRAFT – לראש העמוד"><img src="img/logo.webp" alt="CRAFT" width="1541" height="473"></a>
+  <nav class="top-nav" aria-label="ניווט ראשי">
+    <a href="#work">עבודות</a><a href="#about">אודות</a><a href="#services">שירותים</a><a href="#reviews">המלצות</a><a href="#contact">צור קשר</a>
+  </nav>
+  <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mobileMenu"><span></span><span></span><b class="sr">תפריט</b></button>
+</header>
+<div class="mobile-menu" id="mobileMenu" hidden>
+  <a href="#work">עבודות</a><a href="#about">אודות</a><a href="#services">שירותים</a><a href="#reviews">המלצות</a><a href="#contact">צור קשר</a>
+</div>
+
+<section class="intro" id="top" aria-label="פתיחה">
+  <div class="intro-pin" id="introPin">
+    <div class="hero">
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="hero-in">
+        <h1 class="sr">CRAFT – סטודיו למיתוג, עיצוב ויצירת אומנות חזותית</h1>
+        <div class="logo-stage" id="logoStage" aria-hidden="true">
+          <div class="logo-box" id="logoBox">
+            <img id="heroLogo" src="img/logo-rest.webp" alt="" width="1541" height="473">
+            <img class="logo-a" id="heroA" src="img/logo-a.webp" alt="" width="378" height="449">
+          </div>
+          <i class="mark m1">+</i><i class="mark m2">+</i><i class="mark m3">+</i><i class="mark m4">+</i>
+        </div>
+        <p class="tagline"><span>סטודיו למיתוג, עיצוב ויצירת אומנות חזותית</span></p>
+        <p class="slogan" id="slogan" aria-hidden="true">האומנות הבאה שלך</p>
+      </div>
+      <p class="hint" aria-hidden="true"><span>גללי לעבודות</span><i></i></p>
+    </div>
+    <div class="trail" id="trail" aria-hidden="true"></div>
+  </div>
+</section>
+
+<main class="page" id="main">
+
+  <section class="work" id="work">
+    <div class="sec-head">
+      <p class="eyebrow"><i>+</i>עבודות</p>
+      <h2 class="h2">עבודות נבחרות</h2>
+      <p class="sec-note">לחיצה על פרויקט פותחת את כל העבודות שבו.</p>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+
+  <section class="about" id="about">
+    <div class="frame-block">
+      <div class="block yellow"><p class="block-kick">אודות</p><p class="block-title">ברוכים הבאים לסטודיו קראפט</p><p class="block-sub">המקום שבו רעיונות הופכים לאומנות.</p></div>
+      <div class="frame-text">
+        <p class="lead">אני מתמחה בפרסום, מיתוג ועיצוב לעולם הפרינט והדיגיטל, ומשלבת בעבודה טכנולוגיות AI מתקדמות לצד עין מקצועית ויד אמן.</p>
+        <p>כל רעיון, קטן או גדול, יכול להפוך ליצירה ייחודית ומעוררת השראה. בעבודה צמודה, בחשיבה יצירתית ובדיוק בפרטים, אני יוצרת עבורך פתרונות שמבליטים את הסיפור שלך בצורה בלתי נשכחת.</p>
+        <p class="sig">סטודיו קראפט – <b>האומנות הבאה שלך.</b></p>
+      </div>
+      <i class="corner c1">+</i><i class="corner c2">+</i>
+    </div>
+  </section>
+
+  <section class="services" id="services">
+    <div class="sec-head">
+      <p class="eyebrow"><i>+</i>שירותים</p>
+      <h2 class="h2">מה אני יוצרת</h2>
+    </div>
+    <div class="svc-row" id="svcRow"></div>
+  </section>
+
+  <section class="reviews" id="reviews">
+    <div class="frame-block rev">
+      <div class="block teal"><p class="block-kick">המלצות</p><p class="block-title">מה לקוחות מספרים</p><div class="q-arrows"><button id="qPrev" aria-label="ההמלצה הקודמת">→</button><span id="qCount">1 / 5</span><button id="qNext" aria-label="ההמלצה הבאה">←</button></div></div>
+      <blockquote class="frame-text quote" id="quote" aria-live="polite"><p id="qText"></p><footer><b id="qName"></b><span id="qRole"></span></footer></blockquote>
+      <i class="corner c1">+</i><i class="corner c2">+</i>
+    </div>
+  </section>
+
+  <section class="contact" id="contact">
+    <div class="frame-block">
+      <div class="block yellow"><p class="block-kick">צור קשר</p><p class="block-title">ליצירת האומנות הבאה</p><p class="block-big">צרי קשר</p></div>
+      <div class="frame-text c-rows">
+        <div class="c-row"><span class="c-lbl">טלפון</span><a class="c-val" href="tel:+972583285605">058-3285605</a><button class="copy" data-copy="058-3285605">העתקה</button></div>
+        <div class="c-row"><span class="c-lbl">מייל</span><a class="c-val ltr" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=chavy058@gmail.com" target="_blank" rel="noopener">chavy058@gmail.com</a><button class="copy" data-copy="chavy058@gmail.com">העתקה</button></div>
+              <form class="lead-form" id="leadForm" name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate>
+          <input type="hidden" name="form-name" value="contact">
+          <p class="hp" aria-hidden="true"><label>לא למילוי <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+          <p class="f-title">או השאירי פרטים, ואחזור אלייך</p>
+          <div class="f-grid">
+            <label class="f"><span>שם</span><input id="fName" name="name" type="text" autocomplete="name" required></label>
+            <label class="f"><span>טלפון</span><input id="fPhone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required></label>
+            <label class="f wide"><span>מייל (לא חובה)</span><input id="fMail" name="email" type="email" autocomplete="email"></label>
+            <label class="f wide"><span>במה אפשר לעזור?</span><textarea id="fMsg" name="message" rows="3"></textarea></label>
+          </div>
+          <div class="f-foot"><button class="f-send" type="submit">שליחה ←</button><p class="f-status" id="fStatus" role="status" aria-live="polite"></p></div>
+        </form>
+      </div>
+      <i class="corner c1">+</i><i class="corner c2">+</i>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <img src="img/logo.webp" alt="CRAFT" width="1541" height="473" loading="lazy">
+    <span>© studio craft · סטודיו למיתוג, עיצוב ויצירת אומנות חזותית</span>
+    <a href="#top">חזרה למעלה ↑</a>
+  </footer>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle" hidden>
+  <div class="sheet-wipe" aria-hidden="true"></div>
+  <div class="sheet-in" id="sheetIn">
+    <div class="sheet-bar">
+      <button class="s-close" id="sClose">← חזרה לעבודות</button>
+      <span class="s-count" id="sCount"></span>
+    </div>
+    <div class="s-head">
+      <p class="eyebrow"><i>+</i><span id="sKick"></span></p>
+      <h2 class="s-title" id="sTitle"></h2>
+      <p class="s-list" id="sList"></p>
+    </div>
+    <div class="s-works" id="sWorks"></div>
+    <div class="s-next" id="sNextWrap"><span>הפרויקט הבא</span><button id="sNext"></button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
