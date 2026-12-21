@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d0d0f">
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-HN9JSLZ6BB"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-HN9JSLZ6BB');</script>
 <title>CRAFT – סטודיו למיתוג, עיצוב ויצירת אומנות חזותית</title>
 <meta name="description" content="CRAFT – סטודיו למיתוג, עיצוב ויצירת אומנות חזותית: פרסום, מיתוג, עימוד, יצירה בתנועה, יצירת תמונות ב-AI ודפוס ונייר.">
 <link rel="preload" href="fonts/booster-400.woff" as="font" type="font/woff" crossorigin><link rel="preload" href="fonts/booster-900.woff" as="font" type="font/woff" crossorigin>
@@ -53,9 +51,10 @@
     <div class="sec-head">
       <p class="eyebrow"><i>+</i>עבודות</p>
       <h2 class="h2">עבודות נבחרות</h2>
-      <p class="sec-note">לחיצה על פרויקט פותחת את כל העבודות שבו.</p>
+      <p class="sec-note">גוררים הצידה כדי לעבור בין העבודות של כל פרויקט, ולחיצה על עבודה מגדילה אותה.</p>
+      <nav class="cats" aria-label="צפייה בעבודות לפי תחום"><p class="cats-lbl">רוצה לראות רק תחום אחד? בוחרים כאן:</p><div class="cats-row" id="catsRow"></div></nav>
     </div>
-    <div class="board" id="board"></div>
+    <div class="strips" id="strips"></div>
   </section>
 
   <section class="about" id="about">
@@ -74,8 +73,17 @@
     <div class="sec-head">
       <p class="eyebrow"><i>+</i>שירותים</p>
       <h2 class="h2">מה אני יוצרת</h2>
+      <p class="sec-note">לחיצה על תחום פותחת את כל העבודות שלו.</p>
     </div>
     <div class="svc-row" id="svcRow"></div>
+  </section>
+
+  <section class="clients" id="clients">
+    <div class="sec-head">
+      <p class="eyebrow"><i>+</i>לקוחות</p>
+      <h2 class="h2">לקוחות שאהבו את התוצאה</h2>
+    </div>
+    <div class="clients-row" id="clientsRow"></div>
   </section>
 
   <section class="reviews" id="reviews">
@@ -130,6 +138,34 @@
     </div>
     <div class="s-works" id="sWorks"></div>
     <div class="s-next" id="sNextWrap"><span>הפרויקט הבא</span><button id="sNext"></button></div>
+  </div>
+</div>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="תצוגה מוגדלת של עבודה" hidden>
+  <button class="lb-x" id="lbX">← חזרה</button>
+  <button class="lb-nav lb-prev" id="lbPrev" aria-label="העבודה הקודמת">→</button>
+  <figure class="lb-fig" id="lbFig">
+    <img class="lb-img" id="lbImg" alt="" width="1000" height="1000" decoding="async">
+    <figcaption class="lb-cap"><b id="lbTitle"></b><span id="lbCap"></span><span class="lb-count" id="lbCount"></span></figcaption>
+  </figure>
+  <button class="lb-nav lb-next" id="lbNext" aria-label="העבודה הבאה">←</button>
+</div>
+<div class="pop" id="pop" role="dialog" aria-modal="true" aria-labelledby="popT" hidden>
+  <div class="pop-card" id="popCard">
+    <button class="pop-x" id="popX" aria-label="סגירה">✕</button>
+    <div class="pop-block"><p class="pop-title" id="popT">רוצה גם להפוך את העסק לאומנות?</p></div>
+    <div class="pop-body">
+      <p class="pop-sub">אפשר להשאיר פרטים ואחזור אליכם עם הצעת מחיר אטרקטיבית ומדויקת לעסק שלך <span dir="ltr">:)</span></p>
+      <form class="lead-form pop-form" id="popForm" name="offer" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate>
+        <input type="hidden" name="form-name" value="offer">
+        <p class="hp" aria-hidden="true"><label>לא למילוי <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+        <div class="f-grid">
+          <label class="f"><span>שם</span><input id="pName" name="name" type="text" autocomplete="name" required></label>
+          <label class="f"><span>טלפון</span><input id="pPhone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required></label>
+        </div>
+        <div class="f-foot"><button class="f-send" type="submit">שליחה ←</button><p class="f-status" id="pStatus" role="status" aria-live="polite"></p></div>
+      </form>
+    </div>
+    <i class="corner c1">+</i><i class="corner c2">+</i>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

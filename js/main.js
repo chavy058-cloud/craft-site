@@ -36,19 +36,133 @@ const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting
 const watch = el => motion ? io.observe(el) : el.classList.add('in');
 
 /* ---------- the works board ---------- */
-/* order on the board, cover shown, desktop span/height, phone span/height */
-/* order on the board, and the work shown outside – the project's logo where it has one */
+/* order of the projects, and the work shown first – the project's logo where it has one */
 const BOARD = [{ p: 4, cover: 0 }, { p: 0, cover: 0 }, { p: 1, cover: 0 }, { p: 6, cover: 4 }, { p: 5, cover: 0 }, { p: 2, cover: 0 }];
-BOARD.forEach(b => { D.projects[b.p].outside = b.cover; });
-const board = $('#board');
-board.innerHTML = BOARD.map((b, n) => {
-  const pr = D.projects[b.p], c = pr.items[b.cover];
-  return `<button class="cell" data-p="${b.p}" style="--d:${(n * .1).toFixed(2)}s" aria-label="${pr.name} – ${pr.items.length} עבודות, לחיצה לפתיחה">
-    <span class="c-media"><span class="c-paint" aria-hidden="true"></span><img src="${c[0]}" alt="${pr.name} – ${c[1]}" width="${c[2]}" height="${c[3]}" loading="lazy" decoding="async"></span>
-    <span class="c-tag"><span class="c-name">${pr.name}</span><span class="c-meta">${pr.items.length} עבודות</span><img class="c-a" src="img/logo-a.webp" alt="" width="378" height="449"></span>
-  </button>`;
+BOARD.forEach(b => { D.projects[b.p].outside = -1; });
+const stripsBox = $('#strips');
+const projList = p => p.items.map(x => ({ src: x[0], label: x[1], title: p.name, w: x[2], h: x[3] }));
+const stripOrder = b => { const it = D.projects[b.p].items.map((x, i) => i); return [b.cover, ...it.filter(i => i !== b.cover)]; };
+stripsBox.innerHTML = BOARD.map(b => {
+  const pr = D.projects[b.p], order = stripOrder(b);
+  return `<article class="strip" data-p="${b.p}" aria-label="${pr.name}">
+    <header class="st-head"><h3 class="st-name">${pr.name}</h3><button class="st-all" data-all="${b.p}">לכל העבודות ←</button></header>
+    <div class="st-track" tabindex="0" role="group" aria-label="העבודות של ${pr.name} – גוררים הצידה לעוד">${order.map((idx, n) => { const c = pr.items[idx]; return `<button class="it" data-i="${idx}" style="aspect-ratio:${c[2]}/${c[3]};--n:${Math.min(n, 7)}" aria-label="הגדלת ${pr.name} – ${c[1]}"><span class="c-paint" aria-hidden="true"></span><img src="${c[0]}" alt="${pr.name} – ${c[1]}" width="${c[2]}" height="${c[3]}" loading="${n < 3 ? 'eager' : 'lazy'}" decoding="async" draggable="false"></button>`; }).join('')}</div>
+    <div class="st-foot"><span class="st-bar" aria-hidden="true"><i></i></span><span class="st-arrows"><button class="st-prev" aria-label="הקודמת">→</button><button class="st-next" aria-label="הבאה">←</button></span></div>
+  </article>`;
 }).join('');
-$$('.cell', board).forEach(watch);
+$$('.strip', stripsBox).forEach(st => {
+  watch(st);
+  const track = $('.st-track', st), bar = $('.st-bar', st), prev = $('.st-prev', st), next = $('.st-next', st), pr = D.projects[+st.dataset.p];
+  const list = projList(pr), orig = [...track.children];
+  const sgn = getComputedStyle(track).direction === 'rtl' ? -1 : 1;
+  /* endless loop: the works repeat, so after the last one the first comes back */
+  let setW = 0, pos = 0, lastSet = 0, hover = false, visible = false, until = 0, anim = null, last = 0, looping = false;
+  const SPEED = isNarrow() ? 34 : 46; /* pixels per second */
+  function build() {
+    [...track.children].slice(orig.length).forEach(c => c.remove());
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+    setW = orig.reduce((s, el) => s + el.getBoundingClientRect().width + gap, 0);
+    looping = setW > track.clientWidth * 1.05;
+    st.classList.toggle('fits', !looping);
+    if (!looping) { track.scrollLeft = 0; return; }
+    const sets = 2 + Math.ceil(track.clientWidth / setW);
+    for (let k = 0; k < sets; k++) orig.forEach(el => { const c = el.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; track.appendChild(c); });
+    pos = setW; track.scrollLeft = sgn * pos; lastSet = Math.abs(track.scrollLeft);
+  }
+  const wrap = () => { if (pos >= 2 * setW) pos -= setW; else if (pos < setW) pos += setW; };
+  const apply = () => { track.scrollLeft = sgn * pos; lastSet = Math.abs(track.scrollLeft); progress(); };
+  function progress() {
+    const w = Math.min(1, track.clientWidth / setW), r = ((pos - setW) % setW + setW) % setW / setW;
+    bar.style.setProperty('--w', (w * 100).toFixed(1) + '%'); bar.style.setProperty('--p', r.toFixed(3));
+  }
+  const pause = ms => { until = performance.now() + ms; };
+  const step = d => { if (!looping) return; pause(4000); anim = { from: pos, to: pos + d * track.clientWidth * .8, t0: performance.now(), dur: rm ? 1 : 650 }; };
+  prev.addEventListener('click', () => step(-1)); next.addEventListener('click', () => step(1));
+  track.addEventListener('scroll', () => {
+    if (!looping) return;
+    const now = Math.abs(track.scrollLeft);
+    if (Math.abs(now - lastSet) > 1.5) { /* the visitor scrolled it */
+      anim = null; pause(3500); pos = now;
+      if (pos >= 2 * setW || pos < setW) { wrap(); apply(); } else { lastSet = now; progress(); }
+    }
+  }, { passive: true });
+  track.addEventListener('mouseenter', () => { hover = true; });
+  track.addEventListener('mouseleave', () => { hover = false; });
+  ['touchstart', 'wheel', 'keydown', 'focusin'].forEach(ev => track.addEventListener(ev, () => pause(3500), { passive: true }));
+  new IntersectionObserver(es => es.forEach(e => { visible = e.isIntersecting; })).observe(st);
+  /* mouse drag (touch scrolls natively) */
+  let lx = 0, down = false, drag = false, moved = false;
+  track.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button) return; down = true; drag = false; moved = false; lx = e.clientX; });
+  track.addEventListener('pointermove', e => {
+    if (!down) return; const dx = e.clientX - lx;
+    if (!drag && Math.abs(dx) > 6) { drag = true; moved = true; track.classList.add('drag'); try { track.setPointerCapture(e.pointerId); } catch (_) {} }
+    if (drag) { track.scrollLeft -= dx; lx = e.clientX; pause(3500); }
+  });
+  const end = () => { down = false; if (drag) { drag = false; track.classList.remove('drag'); } };
+  track.addEventListener('pointerup', end); track.addEventListener('pointercancel', end);
+  track.addEventListener('click', e => {
+    if (moved) { moved = false; e.preventDefault(); return; }
+    const it = e.target.closest('.it'); if (it) openLb(list, +it.dataset.i);
+  });
+  /* one engine per strip: gentle drift, or the eased step of an arrow */
+  function tick(t) {
+    requestAnimationFrame(tick);
+    const dt = Math.min(.05, (t - last) / 1000); last = t;
+    if (!looping || !visible || document.hidden) return;
+    if (anim) {
+      const k = clamp((t - anim.t0) / anim.dur, 0, 1), e = 1 - Math.pow(1 - k, 3);
+      pos = anim.from + (anim.to - anim.from) * e; wrap(); if (k >= 1) anim = null; apply(); return;
+    }
+    if (!motion || hover || down || t < until || !sheet.hidden || !lb.hidden || document.activeElement === prev || document.activeElement === next) return;
+    pos += SPEED * dt; wrap(); apply();
+  }
+  const rebuild = () => { build(); progress(); };
+  Promise.all([document.fonts ? document.fonts.ready : 0]).then(rebuild);
+  rebuild();
+  let rzS; addEventListener('resize', () => { clearTimeout(rzS); rzS = setTimeout(rebuild, 250); });
+  requestAnimationFrame(t => { last = t; tick(t); });
+});
+stripsBox.addEventListener('click', e => { const a = e.target.closest('[data-all]'); if (a) openProject(+a.dataset.all); });
+
+/* ---------- enlarged view of one work ---------- */
+const lb = $('#lb'), lbImg = $('#lbImg');
+let lbList = [], lbI = 0, lbFocus = null, lbOverflow = '', engaged = false;
+function lbShow(i, anim) {
+  lbI = (i + lbList.length) % lbList.length; const w = lbList[lbI];
+  const put = () => {
+    lbImg.onload = () => lb.classList.remove('swap');
+    lbImg.src = w.src; lbImg.alt = w.title + ' – ' + w.label; lbImg.width = w.w; lbImg.height = w.h;
+    $('#lbTitle').textContent = w.title; $('#lbCap').textContent = w.label; $('#lbCount').textContent = '';
+    [1, -1].forEach(d => { const n = lbList[(lbI + d + lbList.length) % lbList.length]; if (n) (new Image()).src = n.src; });
+  };
+  if (!anim || !motion) { put(); lb.classList.remove('swap'); return; }
+  lb.classList.add('swap'); setTimeout(put, 200);
+}
+function openLb(list, i) {
+  engaged = true;
+  lbList = list; lbFocus = document.activeElement; lbOverflow = document.documentElement.style.overflow;
+  lb.hidden = false; document.documentElement.style.overflow = 'hidden';
+  const one = list.length < 2; $('#lbPrev').hidden = one; $('#lbNext').hidden = one;
+  lbShow(i, false); lb.offsetWidth; lb.classList.add('on'); $('#lbX').focus({ preventScroll: true });
+}
+function closeLb() {
+  if (lb.hidden) return; lb.classList.remove('on'); lb.hidden = true; document.documentElement.style.overflow = lbOverflow;
+  lbFocus && lbFocus.focus && lbFocus.focus({ preventScroll: true });
+}
+$('#lbX').addEventListener('click', closeLb);
+$('#lbPrev').addEventListener('click', () => lbShow(lbI - 1, true));
+$('#lbNext').addEventListener('click', () => lbShow(lbI + 1, true));
+lb.addEventListener('click', e => { if (e.target === lb || e.target.id === 'lbFig') closeLb(); });
+let tx = 0, ty = 0;
+lb.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+lb.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && lbList.length > 1) lbShow(lbI + (dx < 0 ? 1 : -1), true); }, { passive: true });
+document.addEventListener('keydown', e => {
+  if (lb.hidden) return;
+  if (e.key === 'Escape') { e.stopImmediatePropagation(); closeLb(); }
+  else if (e.key === 'ArrowLeft' && lbList.length > 1) lbShow(lbI + 1, true);
+  else if (e.key === 'ArrowRight' && lbList.length > 1) lbShow(lbI - 1, true);
+  else if (e.key === 'Tab') { const f = [$('#lbX'), $('#lbPrev'), $('#lbNext')].filter(x => !x.hidden); const k = f.indexOf(document.activeElement); e.preventDefault(); f[(k + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+}, true);
 
 /* rows of equal height that fill the width exactly, so every gap is the same */
 function justify(box, target) {
@@ -76,35 +190,38 @@ function justify(box, target) {
 }
 const layoutAll = () => {
   const nar = isNarrow();
-  justify(board, nar ? 150 : 330);
   if (!sheet.hidden) justify(sWorks, nar ? 170 : 300);
 };
-board.addEventListener('click', e => { const c = e.target.closest('.cell'); if (c) openProject(+c.dataset.p); });
 
 /* ---------- project / service page ---------- */
 const sheet = $('#sheet'), sWorks = $('#sWorks');
-let lastFocus = null, current = null;
+let lastFocus = null, current = null, sheetList = [];
 function fill(kind, idx) {
   if (kind === 'p') {
     const p = D.projects[idx];
     $('#sKick').textContent = 'פרויקט'; $('#sTitle').textContent = p.name;
     $('#sList').textContent = p.items.map(x => x[1]).join(' · ');
-    $('#sCount').textContent = `${pad(idx + 1)} / ${pad(D.projects.length)}`;
-    sWorks.innerHTML = p.items.map((x, i) => i === p.outside && p.items.length > 1 ? '' : `<figure class="s-work"><span class="sw-img"><img src="${x[0]}" alt="${p.name} – ${x[1]}" width="${x[2]}" height="${x[3]}" loading="lazy" decoding="async"></span><figcaption><i>${pad(i + 1)}</i>${x[1]}</figcaption></figure>`).join('');
+    $('#sCount').textContent = '';
+    sheetList = projList(p);
+    sWorks.innerHTML = p.items.map((x, i) => `<figure class="s-work" data-i="${i}" tabindex="0" role="button" aria-label="הגדלת ${p.name} – ${x[1]}"><span class="sw-img"><img src="${x[0]}" alt="${p.name} – ${x[1]}" width="${x[2]}" height="${x[3]}" loading="lazy" decoding="async"></span><figcaption>${x[1]}</figcaption></figure>`).join('');
     requestAnimationFrame(layoutAll);
     const nx = (idx + 1) % D.projects.length;
     $('#sNextWrap').hidden = false; $('#sNext').textContent = D.projects[nx].name + ' ←'; $('#sNext').onclick = () => go('p', nx);
   } else {
     const s = D.services.find(x => x.id === idx);
     $('#sKick').textContent = 'שירות'; $('#sTitle').textContent = s.name; $('#sList').textContent = s.desc;
-    $('#sCount').textContent = `${s.items.length} עבודות`;
-    sWorks.innerHTML = s.items.map((d, i) => `<figure class="s-work"><span class="sw-img"><img src="${svcImg(s.id, i)}" alt="${s.name} – עבודה ${i + 1}" width="${d[0]}" height="${d[1]}" loading="lazy" decoding="async"></span><figcaption><i>${pad(i + 1)}</i></figcaption></figure>`).join('');
+    $('#sCount').textContent = '';
+    sheetList = s.items.map((d, i) => ({ src: svcImg(s.id, i), label: '', title: s.name, w: d[0], h: d[1] }));
+    sWorks.innerHTML = s.items.map((d, i) => `<figure class="s-work" data-i="${i}" tabindex="0" role="button" aria-label="הגדלת עבודה מתוך ${s.name}"><span class="sw-img"><img src="${svcImg(s.id, i)}" alt="עבודה בתחום ${s.name}" width="${d[0]}" height="${d[1]}" loading="lazy" decoding="async"></span></figure>`).join('');
     requestAnimationFrame(layoutAll);
     const k = D.services.indexOf(s), nx = D.services[(k + 1) % D.services.length];
     $('#sNextWrap').hidden = false; $('#sNext').textContent = nx.name + ' ←'; $('#sNext').onclick = () => go('s', nx.id);
   }
 }
+sWorks.addEventListener('click', e => { const f = e.target.closest('.s-work'); if (f) openLb(sheetList, +f.dataset.i); });
+sWorks.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('s-work')) { e.preventDefault(); openLb(sheetList, +e.target.dataset.i); } });
 function show(kind, idx) {
+  engaged = true;
   if (sheet.hidden) lastFocus = document.activeElement;
   current = [kind, idx];
   sheet.classList.remove('opening'); sheet.hidden = false; sheet.offsetWidth;
@@ -136,7 +253,7 @@ const row = $('#svcRow');
 row.innerHTML = D.services.map((s, i) => {
   const d = s.items[s.peek];
   return `<button class="svc${i === 0 ? ' on' : ''}" data-s="${s.id}" style="--sbg:${s.bg};--sfg:${s.fg};transition-delay:${i * .08}s" aria-label="${s.name} – לצפייה בעבודות">
-    <span class="svc-name">${s.name}</span><span class="svc-count">${s.items.length} עבודות</span>
+    <span class="svc-name">${s.name}</span>
     <span class="svc-body"><strong>${s.name}</strong><span class="svc-desc">${s.desc}</span><span class="svc-go">לצפייה בעבודות ←</span></span>
     <img class="svc-a" src="img/logo-a.webp" alt="" width="378" height="449"></button>`;
 }).join('');
@@ -152,6 +269,14 @@ if (motion && !isNarrow()) {
   let si = 0;
   new IntersectionObserver(es => es.forEach(e => { clearInterval(svcTimer); if (e.isIntersecting) svcTimer = setInterval(() => { if (!svcTouched) act(si = (si + 1) % svcs.length); }, 3800); }), { threshold: .4 }).observe(row);
 }
+
+/* ---------- quick way into each field of work ---------- */
+$('#catsRow').innerHTML = D.services.map((s, i) => `<button class="cat" data-s="${s.id}" style="--sbg:${s.bg};--sfg:${s.fg};--i:${i}" aria-label="${s.name}">${s.name}</button>`).join('');
+$('#catsRow').addEventListener('click', e => { const b = e.target.closest('.cat'); if (b) openService(b.dataset.s); });
+
+/* ---------- clients ---------- */
+$('#clientsRow').innerHTML = D.clients.map((c, n) => `<figure class="client" style="--cbg:${c[4]};--d:${((n % 4) * .08).toFixed(2)}s"><img src="${c[0]}" alt="לוגו – ${c[1]}" width="${c[2]}" height="${c[3]}" loading="lazy" decoding="async"></figure>`).join('');
+$$('.client').forEach(el => { el.classList.add('rv'); watch(el); });
 
 /* ---------- framed sections ---------- */
 $$('.frame-block, .eyebrow').forEach(watch);
@@ -188,8 +313,55 @@ form.addEventListener('submit', e => {
   if (need.length) { need.forEach(([id]) => $('#' + id).closest('.f').classList.add('err')); fStatus.className = 'f-status bad'; fStatus.textContent = 'חסר: ' + need.map(n => n[1]).join(' ו') + '.'; $('#' + need[0][0]).focus(); return; }
   const btn = $('.f-send', form); btn.disabled = true; fStatus.className = 'f-status'; fStatus.textContent = 'שולחת…';
   fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(form)).toString() })
-    .then(r => { if (!r.ok) throw 0; form.reset(); try { window.gtag && gtag('event', 'generate_lead', { form: 'contact' }); } catch (e) {} fStatus.className = 'f-status ok'; fStatus.textContent = 'תודה! הפרטים התקבלו, ואחזור אלייך בהקדם.'; })
+    .then(r => { if (!r.ok) throw 0; form.reset(); fStatus.className = 'f-status ok'; fStatus.textContent = 'תודה! הפרטים התקבלו, ואחזור אלייך בהקדם.'; })
     .catch(() => { fStatus.className = 'f-status bad'; fStatus.textContent = /netlify\.app$/.test(location.hostname) ? 'השליחה לא הצליחה. אפשר לנסות שוב או להתקשר.' : 'כאן זו תצוגה מקדימה. הטופס שולח רק באתר החי ב‑Netlify.'; })
+    .finally(() => { btn.disabled = false; });
+});
+
+
+/* ---------- pop-up offer: once per visit, after the opening, never over another open view ---------- */
+const pop = $('#pop'), popForm = $('#popForm'), pStatus = $('#pStatus');
+let popFocus = null, popDone = false;
+try { popDone = sessionStorage.getItem('craftPop') === '1'; } catch (e) {}
+function popOpen() {
+  popFocus = document.activeElement; pop.hidden = false; document.documentElement.style.overflow = 'hidden'; pop.offsetWidth; pop.classList.add('on');
+  setTimeout(() => $('#pName').focus({ preventScroll: true }), motion ? 450 : 0);
+}
+function popClose() {
+  if (pop.hidden) return; pop.classList.remove('on'); pop.hidden = true; document.documentElement.style.overflow = '';
+  popDone = true; try { sessionStorage.setItem('craftPop', '1'); } catch (e) {}
+  popFocus && popFocus.focus && popFocus.focus({ preventScroll: true });
+}
+function popTry() {
+  if (popDone || !pop.hidden) return;
+  const busy = !sheet.hidden || !lb.hidden || menuOpen || scrollY < introEnd() || document.hidden;
+  if (busy) { setTimeout(popTry, 3000); return; }
+  popOpen();
+}
+/* appears once the visitor has seen a few projects (scrolled to the third one) or opened a work – after a short beat, never at once.
+   On a computer it also appears when the mouse heads for the top of the window, as if to leave. */
+let popArmed = false;
+const popArm = ms => { if (popArmed || popDone) return; popArmed = true; setTimeout(popTry, ms); };
+const thirdStrip = $$('.strip', stripsBox)[2] || $$('.strip', stripsBox).pop();
+new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) popArm(3500); }), { threshold: .3 }).observe(thirdStrip);
+const popPoll = setInterval(() => { if (popDone) clearInterval(popPoll); else if (engaged) { clearInterval(popPoll); popArm(4000); } }, 1000);
+document.documentElement.addEventListener('mouseleave', e => { if (e.clientY <= 0 && scrollY > introEnd() + 200) { popArmed = true; popTry(); } });
+$('#popX').addEventListener('click', popClose);
+pop.addEventListener('click', e => { if (e.target === pop) popClose(); });
+document.addEventListener('keydown', e => {
+  if (pop.hidden) return;
+  if (e.key === 'Escape') { e.stopImmediatePropagation(); popClose(); }
+  else if (e.key === 'Tab') { const f = $$('button,input', $('#popCard')).filter(x => x.type !== 'hidden' && x.tabIndex >= 0 && !x.closest('.hp')); const k = f.indexOf(document.activeElement); e.preventDefault(); f[(k + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+}, true);
+popForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const need = [['pName', 'שם'], ['pPhone', 'טלפון']].filter(([id]) => !$('#' + id).value.trim());
+  $$('.f', popForm).forEach(f => f.classList.remove('err'));
+  if (need.length) { need.forEach(([id]) => $('#' + id).closest('.f').classList.add('err')); pStatus.className = 'f-status bad'; pStatus.textContent = 'חסר: ' + need.map(n => n[1]).join(' ו') + '.'; $('#' + need[0][0]).focus(); return; }
+  const btn = $('.f-send', popForm); btn.disabled = true; pStatus.className = 'f-status'; pStatus.textContent = 'שולחת…';
+  fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(popForm)).toString() })
+    .then(r => { if (!r.ok) throw 0; popForm.reset(); pStatus.className = 'f-status ok'; pStatus.textContent = 'תודה! הפרטים התקבלו, ואחזור אליכם בהקדם.'; popDone = true; try { sessionStorage.setItem('craftPop', '1'); } catch (e) {} setTimeout(popClose, 3200); })
+    .catch(() => { pStatus.className = 'f-status bad'; pStatus.textContent = /netlify\.app$/.test(location.hostname) ? 'השליחה לא הצליחה. אפשר לנסות שוב או להתקשר.' : 'כאן זו תצוגה מקדימה. הטופס שולח רק באתר החי ב‑Netlify.'; })
     .finally(() => { btn.disabled = false; });
 });
 
