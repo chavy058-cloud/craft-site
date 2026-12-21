@@ -381,3 +381,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 .lb-count:empty,#lbCap:empty{display:none}
 .s-count:empty{display:none}
 .s-work figcaption:empty{display:none}
+
+/* more life in the strips */
+.st-track{padding-top:14px;padding-bottom:16px}
+.it{transition:opacity .45s var(--ease),transform .55s var(--ease)}
+.it:hover{transform:scale(1.03);z-index:2}
+@media (hover:hover){.st-track:hover .it:not(:hover){opacity:.62}}
+.motion .strip .st-name{opacity:0;transform:translateY(.55em);transition:opacity .8s var(--ease),transform .9s var(--ease) .1s}
+.motion .strip.in .st-name{opacity:1;transform:none}
+.motion .strip .st-all{opacity:0;transition:opacity .8s var(--ease) .5s,background .3s,color .3s}
+.motion .strip.in .st-all{opacity:1}
+.has-bubble .it{cursor:none}
+.bubble{position:fixed;left:0;top:0;z-index:70;pointer-events:none;width:92px;height:92px;border-radius:50%;background:var(--y);color:var(--ink);display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:.95rem;opacity:0;scale:.3;transition:opacity .25s,scale .35s cubic-bezier(.3,1.5,.5,1)}
+.bubble.on{opacity:1;scale:1}

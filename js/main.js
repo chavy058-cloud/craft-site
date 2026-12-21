@@ -46,18 +46,20 @@ stripsBox.innerHTML = BOARD.map(b => {
   const pr = D.projects[b.p], order = stripOrder(b);
   return `<article class="strip" data-p="${b.p}" aria-label="${pr.name}">
     <header class="st-head"><h3 class="st-name">${pr.name}</h3><button class="st-all" data-all="${b.p}">לכל העבודות ←</button></header>
-    <div class="st-track" tabindex="0" role="group" aria-label="העבודות של ${pr.name} – גוררים הצידה לעוד">${order.map((idx, n) => { const c = pr.items[idx]; return `<button class="it" data-i="${idx}" style="aspect-ratio:${c[2]}/${c[3]};--n:${Math.min(n, 7)}" aria-label="הגדלת ${pr.name} – ${c[1]}"><span class="c-paint" aria-hidden="true"></span><img src="${c[0]}" alt="${pr.name} – ${c[1]}" width="${c[2]}" height="${c[3]}" loading="${n < 3 ? 'eager' : 'lazy'}" decoding="async" draggable="false"></button>`; }).join('')}</div>
+    <div class="st-track" tabindex="0" role="group" aria-label="העבודות של ${pr.name} – גוררים הצידה לעוד">${order.map((idx, n) => { const c = pr.items[idx]; return `<button class="it" data-i="${idx}" style="aspect-ratio:${c[2]}/${c[3]};--n:${Math.min(n, 7)}" aria-label="הגדלת ${pr.name} – ${c[1]}"><span class="c-paint" aria-hidden="true"></span><img src="${c[0]}" alt="${pr.name} – ${c[1]}" width="${c[2]}" height="${c[3]}" loading="eager" decoding="async" draggable="false"></button>`; }).join('')}</div>
     <div class="st-foot"><span class="st-bar" aria-hidden="true"><i></i></span><span class="st-arrows"><button class="st-prev" aria-label="הקודמת">→</button><button class="st-next" aria-label="הבאה">←</button></span></div>
   </article>`;
 }).join('');
-$$('.strip', stripsBox).forEach(st => {
+$$('.strip', stripsBox).forEach((st, si) => {
   watch(st);
+  new IntersectionObserver((es, ob) => es.forEach(e => { if (e.isIntersecting) { st.classList.add('in'); ob.disconnect(); } }), { rootMargin: '0px 0px 18% 0px' }).observe(st);
   const track = $('.st-track', st), bar = $('.st-bar', st), prev = $('.st-prev', st), next = $('.st-next', st), pr = D.projects[+st.dataset.p];
   const list = projList(pr), orig = [...track.children];
   const sgn = getComputedStyle(track).direction === 'rtl' ? -1 : 1;
   /* endless loop: the works repeat, so after the last one the first comes back */
   let setW = 0, pos = 0, lastSet = 0, hover = false, visible = false, until = 0, anim = null, last = 0, looping = false;
-  const SPEED = isNarrow() ? 34 : 46; /* pixels per second */
+  const SPEED = isNarrow() ? 44 : 62, DIR = si % 2 ? -1 : 1; /* pixels per second; every other strip drifts the other way */
+  let spd = 1, lastY = scrollY;
   function build() {
     [...track.children].slice(orig.length).forEach(c => c.remove());
     const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
@@ -88,7 +90,8 @@ $$('.strip', stripsBox).forEach(st => {
   }, { passive: true });
   track.addEventListener('mouseenter', () => { hover = true; });
   track.addEventListener('mouseleave', () => { hover = false; });
-  ['touchstart', 'wheel', 'keydown', 'focusin'].forEach(ev => track.addEventListener(ev, () => pause(3500), { passive: true }));
+  ['keydown', 'focusin'].forEach(ev => track.addEventListener(ev, () => pause(3500), { passive: true }));
+  track.addEventListener('wheel', e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) pause(3500); }, { passive: true });
   new IntersectionObserver(es => es.forEach(e => { visible = e.isIntersecting; })).observe(st);
   /* mouse drag (touch scrolls natively) */
   let lx = 0, down = false, drag = false, moved = false;
@@ -108,13 +111,15 @@ $$('.strip', stripsBox).forEach(st => {
   function tick(t) {
     requestAnimationFrame(tick);
     const dt = Math.min(.05, (t - last) / 1000); last = t;
+    const dy = scrollY - lastY; lastY = scrollY;
     if (!looping || !visible || document.hidden) return;
     if (anim) {
       const k = clamp((t - anim.t0) / anim.dur, 0, 1), e = 1 - Math.pow(1 - k, 3);
       pos = anim.from + (anim.to - anim.from) * e; wrap(); if (k >= 1) anim = null; apply(); return;
     }
-    if (!motion || hover || down || t < until || !sheet.hidden || !lb.hidden || document.activeElement === prev || document.activeElement === next) return;
-    pos += SPEED * dt; wrap(); apply();
+    if (!motion || down || t < until || !sheet.hidden || !lb.hidden || document.activeElement === prev || document.activeElement === next) return;
+    spd += ((hover ? .25 : 1) - spd) * Math.min(1, dt * 7); /* slows down under the mouse, never stops */
+    pos += DIR * (SPEED * spd * dt + clamp(dy, -90, 90) * .5); wrap(); apply(); /* and the page scroll gives it a push */
   }
   const rebuild = () => { build(); progress(); };
   Promise.all([document.fonts ? document.fonts.ready : 0]).then(rebuild);
@@ -123,6 +128,17 @@ $$('.strip', stripsBox).forEach(st => {
   requestAnimationFrame(t => { last = t; tick(t); });
 });
 stripsBox.addEventListener('click', e => { const a = e.target.closest('[data-all]'); if (a) openProject(+a.dataset.all); });
+
+
+/* ---------- a small bubble that follows the mouse over a work ---------- */
+if (matchMedia('(hover:hover) and (pointer:fine)').matches && motion) {
+  const bub = document.createElement('div'); bub.className = 'bubble'; bub.setAttribute('aria-hidden', 'true'); bub.textContent = 'הגדלה'; document.body.appendChild(bub);
+  document.documentElement.classList.add('has-bubble');
+  let bx = -200, by = -200, tx2 = -200, ty2 = -200, on = false;
+  document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; tx2 = e.clientX; ty2 = e.clientY; const over = !!e.target.closest('.it') && !e.target.closest('.st-track.drag'); if (over !== on) { on = over; bub.classList.toggle('on', on); } });
+  document.addEventListener('pointerleave', () => { on = false; bub.classList.remove('on'); });
+  (function loopB() { bx += (tx2 - bx) * .22; by += (ty2 - by) * .22; bub.style.transform = `translate(${bx.toFixed(1)}px,${by.toFixed(1)}px) translate(-50%,-50%)`; requestAnimationFrame(loopB); })();
+}
 
 /* ---------- enlarged view of one work ---------- */
 const lb = $('#lb'), lbImg = $('#lbImg');
