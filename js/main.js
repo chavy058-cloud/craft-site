@@ -54,7 +54,7 @@ const stripOrder = b => { const it = D.projects[b.p].items.map((x, i) => i); ret
 stripsBox.innerHTML = BOARD.map(b => {
   const pr = D.projects[b.p], order = stripOrder(b);
   return `<article class="strip" data-p="${b.p}" aria-label="${pr.name}">
-    <header class="st-head"><h3 class="st-name">${pr.name}</h3><button class="st-all" data-all="${b.p}">לכל העבודות ←</button>${about(pr) ? `<p class="st-desc">${about(pr)}</p>` : ''}</header>
+    <header class="st-head"><h3 class="st-name">${pr.name}</h3>${about(pr) ? `<p class="st-desc">${about(pr)}</p>` : ''}<button class="st-all" data-all="${b.p}">לכל העבודות ←</button></header>
     <div class="st-track" tabindex="0" role="group" aria-label="העבודות של ${pr.name} – גוררים הצידה לעוד">${order.map((idx, n) => { const c = pr.items[idx]; return `<button class="it" data-i="${idx}" style="aspect-ratio:${c[2]}/${c[3]};--n:${Math.min(n, 7)}" aria-label="הגדלת ${pr.name} – ${c[1]}"><span class="c-paint" aria-hidden="true"></span><img src="${c[0]}" alt="${pr.name} – ${c[1]}" width="${c[2]}" height="${c[3]}" loading="eager" decoding="async" draggable="false"></button>`; }).join('')}</div>
     <div class="st-foot"><span class="st-bar" aria-hidden="true"><i></i></span><span class="st-arrows"><button class="st-prev" aria-label="הקודמת">→</button><button class="st-next" aria-label="הבאה">←</button></span></div>
   </article>`;

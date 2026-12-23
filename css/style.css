@@ -397,7 +397,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bubble.on{opacity:1;scale:1}
 
 /* one line about each project */
-.st-desc{flex-basis:100%;margin:4px 0 0;max-width:62ch;font-size:1.05rem;line-height:1.55;color:var(--muted)}
+.st-desc{flex:0 1 auto;margin:0;max-width:62ch;font-size:1.05rem;line-height:1.55;color:var(--muted)}
 .motion .strip .st-desc{opacity:0;transition:opacity .8s var(--ease) .3s}
 .motion .strip.in .st-desc{opacity:1}
 .f.err textarea{border-color:#b3261e}
