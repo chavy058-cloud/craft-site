@@ -395,3 +395,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bubble{position:fixed;left:0;top:0;z-index:70;pointer-events:none;width:92px;height:92px;border-radius:50%;background:var(--y);color:var(--ink);display:flex;align-items:center;justify-content:center;
   font-weight:800;font-size:.95rem;opacity:0;scale:.3;transition:opacity .25s,scale .35s cubic-bezier(.3,1.5,.5,1)}
 .bubble.on{opacity:1;scale:1}
+
+/* one line about each project */
+.st-desc{flex-basis:100%;margin:4px 0 0;max-width:62ch;font-size:1.05rem;line-height:1.55;color:var(--muted)}
+.motion .strip .st-desc{opacity:0;transition:opacity .8s var(--ease) .3s}
+.motion .strip.in .st-desc{opacity:1}
+.f.err textarea{border-color:#b3261e}

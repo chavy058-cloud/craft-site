@@ -39,13 +39,22 @@ const watch = el => motion ? io.observe(el) : el.classList.add('in');
 /* order of the projects, and the work shown first – the project's logo where it has one */
 const BOARD = [{ p: 4, cover: 0 }, { p: 0, cover: 0 }, { p: 1, cover: 0 }, { p: 6, cover: 4 }, { p: 5, cover: 0 }, { p: 2, cover: 0 }];
 BOARD.forEach(b => { D.projects[b.p].outside = -1; });
+/* one line about each project, matched by its name or by its image folder */
+const ABOUT = [
+  [/טסטי|tasty/i, 'מגשי עוגות ביתיות לשמחות'],
+  [/שנה[ _-]*ראשונה|shana/i, 'רשימת דיוור עם מיתוגים ורעיונות לכל ארוחה ויציאה בשנה הראשונה מהחתונה'],
+  [/קונטרטל|אופיס|office|contr?at|konter/i, 'שירותי משרד במיקור חוץ'],
+  [/מרחב ללב|lalev|la-lev/i, 'טיפול רגשי – מרחב להקשבה, הכלה והבנת המטופל מעבר למילים'],
+  [/נעמי|יונגרי|naomi|yungr/i, 'אדריכלות ועיצוב פנים. תכנון מדוייק ועיצוב חם, נוח וביתי.']
+];
+const about = p => { const byName = ABOUT.find(a => a[0].test(p.name)); const hit = byName || ABOUT.find(a => a[0].test(p.items.map(x => x[0] + ' ' + x[1]).join(' '))); return hit ? hit[1] : ''; };
 const stripsBox = $('#strips');
 const projList = p => p.items.map(x => ({ src: x[0], label: x[1], title: p.name, w: x[2], h: x[3] }));
 const stripOrder = b => { const it = D.projects[b.p].items.map((x, i) => i); return [b.cover, ...it.filter(i => i !== b.cover)]; };
 stripsBox.innerHTML = BOARD.map(b => {
   const pr = D.projects[b.p], order = stripOrder(b);
   return `<article class="strip" data-p="${b.p}" aria-label="${pr.name}">
-    <header class="st-head"><h3 class="st-name">${pr.name}</h3><button class="st-all" data-all="${b.p}">לכל העבודות ←</button></header>
+    <header class="st-head"><h3 class="st-name">${pr.name}</h3><button class="st-all" data-all="${b.p}">לכל העבודות ←</button>${about(pr) ? `<p class="st-desc">${about(pr)}</p>` : ''}</header>
     <div class="st-track" tabindex="0" role="group" aria-label="העבודות של ${pr.name} – גוררים הצידה לעוד">${order.map((idx, n) => { const c = pr.items[idx]; return `<button class="it" data-i="${idx}" style="aspect-ratio:${c[2]}/${c[3]};--n:${Math.min(n, 7)}" aria-label="הגדלת ${pr.name} – ${c[1]}"><span class="c-paint" aria-hidden="true"></span><img src="${c[0]}" alt="${pr.name} – ${c[1]}" width="${c[2]}" height="${c[3]}" loading="eager" decoding="async" draggable="false"></button>`; }).join('')}</div>
     <div class="st-foot"><span class="st-bar" aria-hidden="true"><i></i></span><span class="st-arrows"><button class="st-prev" aria-label="הקודמת">→</button><button class="st-next" aria-label="הבאה">←</button></span></div>
   </article>`;
@@ -216,7 +225,7 @@ function fill(kind, idx) {
   if (kind === 'p') {
     const p = D.projects[idx];
     $('#sKick').textContent = 'פרויקט'; $('#sTitle').textContent = p.name;
-    $('#sList').textContent = p.items.map(x => x[1]).join(' · ');
+    $('#sList').textContent = about(p) || p.items.map(x => x[1]).join(' · ');
     $('#sCount').textContent = '';
     sheetList = projList(p);
     sWorks.innerHTML = p.items.map((x, i) => `<figure class="s-work" data-i="${i}" tabindex="0" role="button" aria-label="הגדלת ${p.name} – ${x[1]}"><span class="sw-img"><img src="${x[0]}" alt="${p.name} – ${x[1]}" width="${x[2]}" height="${x[3]}" loading="lazy" decoding="async"></span><figcaption>${x[1]}</figcaption></figure>`).join('');
@@ -338,6 +347,15 @@ form.addEventListener('submit', e => {
 /* ---------- pop-up offer: once per visit, after the opening, never over another open view ---------- */
 const pop = $('#pop'), popForm = $('#popForm'), pStatus = $('#pStatus');
 let popFocus = null, popDone = false;
+const pMail = $('#pPhone'), mailKey = pMail.name; /* the field keeps its name, so the form on Netlify still receives it */
+const mailBox = pMail.closest('.f');
+const relabel = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) n.nodeValue = n.nodeValue.replace(/מספר (ה)?טלפון/g, 'כתובת $1מייל').replace(/טלפון|נייד/g, 'מייל'); };
+relabel($('#popCard'));
+Object.assign(pMail, { type: 'email', inputMode: 'email', autocomplete: 'email', placeholder: '', dir: 'ltr' });
+pMail.removeAttribute('pattern'); pMail.removeAttribute('maxlength');
+const msgBox = document.createElement('label'); msgBox.className = 'f wide';
+msgBox.innerHTML = '<span>מה תרצו?</span><textarea id="pMsg" rows="3" maxlength="1000"></textarea>';
+mailBox.after(msgBox);
 try { popDone = sessionStorage.getItem('craftPop') === '1'; } catch (e) {}
 function popOpen() {
   popFocus = document.activeElement; pop.hidden = false; document.documentElement.style.overflow = 'hidden'; pop.offsetWidth; pop.classList.add('on');
@@ -367,15 +385,16 @@ pop.addEventListener('click', e => { if (e.target === pop) popClose(); });
 document.addEventListener('keydown', e => {
   if (pop.hidden) return;
   if (e.key === 'Escape') { e.stopImmediatePropagation(); popClose(); }
-  else if (e.key === 'Tab') { const f = $$('button,input', $('#popCard')).filter(x => x.type !== 'hidden' && x.tabIndex >= 0 && !x.closest('.hp')); const k = f.indexOf(document.activeElement); e.preventDefault(); f[(k + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
+  else if (e.key === 'Tab') { const f = $$('button,input,textarea', $('#popCard')).filter(x => x.type !== 'hidden' && x.tabIndex >= 0 && !x.closest('.hp')); const k = f.indexOf(document.activeElement); e.preventDefault(); f[(k + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); }
 }, true);
 popForm.addEventListener('submit', e => {
   e.preventDefault();
-  const need = [['pName', 'שם'], ['pPhone', 'טלפון']].filter(([id]) => !$('#' + id).value.trim());
+  const need = [['pName', 'שם'], ['pPhone', 'מייל']].filter(([id]) => !$('#' + id).value.trim());
+  if (!need.length && !pMail.checkValidity()) { mailBox.classList.add('err'); pStatus.className = 'f-status bad'; pStatus.textContent = 'כתובת המייל אינה תקינה.'; pMail.focus(); return; }
   $$('.f', popForm).forEach(f => f.classList.remove('err'));
   if (need.length) { need.forEach(([id]) => $('#' + id).closest('.f').classList.add('err')); pStatus.className = 'f-status bad'; pStatus.textContent = 'חסר: ' + need.map(n => n[1]).join(' ו') + '.'; $('#' + need[0][0]).focus(); return; }
   const btn = $('.f-send', popForm); btn.disabled = true; pStatus.className = 'f-status'; pStatus.textContent = 'שולחת…';
-  fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(new FormData(popForm)).toString() })
+  fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: (() => { const data = new URLSearchParams(new FormData(popForm)), msg = $('#pMsg').value.trim(); data.set(mailKey, pMail.value.trim() + (msg ? ' | מה רוצים: ' + msg : '')); return data.toString(); })() })
     .then(r => { if (!r.ok) throw 0; popForm.reset(); pStatus.className = 'f-status ok'; pStatus.textContent = 'תודה! הפרטים התקבלו, ואחזור אליכם בהקדם.'; popDone = true; try { sessionStorage.setItem('craftPop', '1'); } catch (e) {} setTimeout(popClose, 3200); })
     .catch(() => { pStatus.className = 'f-status bad'; pStatus.textContent = /netlify\.app$/.test(location.hostname) ? 'השליחה לא הצליחה. אפשר לנסות שוב או להתקשר.' : 'כאן זו תצוגה מקדימה. הטופס שולח רק באתר החי ב‑Netlify.'; })
     .finally(() => { btn.disabled = false; });
